@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>재고 관리</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f3ef; --surface: #fff; --surface2: #f0ede8;
+  --border: #e2ddd6; --border2: #cfc9c0;
+  --text: #1a1814; --text2: #6b6560; --text3: #a09990;
+  --accent: #2d5a3d; --accent-light: #e8f0ea;
+  --amber: #c17f24; --amber-light: #fdf3e3;
+  --red: #b83c3c; --red-light: #fdeaea;
+  --mono: 'DM Mono', monospace; --sans: 'Noto Sans KR', sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;line-height:1.6}
+.shell{display:flex;min-height:100vh}
+.sidebar{width:220px;min-width:220px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto}
+.logo{padding:24px 20px 20px;border-bottom:1px solid var(--border)}
+.logo-mark{font-family:var(--mono);font-size:11px;letter-spacing:2px;color:var(--text3);text-transform:uppercase;margin-bottom:4px}
+.logo-title{font-size:16px;font-weight:700;color:var(--text);letter-spacing:-0.3px}
+.nav{padding:12px 10px;flex:1}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;cursor:pointer;color:var(--text2);font-size:13.5px;transition:all .15s;margin-bottom:2px}
+.nav-item:hover{background:var(--surface2);color:var(--text)}
+.nav-item.active{background:var(--accent);color:#fff;font-weight:500}
+.nav-icon{font-size:15px;width:18px;text-align:center}
+.nav-divider{height:1px;background:var(--border);margin:10px 2px}
+.sidebar-stats{padding:14px 16px;margin:0 10px 12px;background:var(--surface2);border-radius:10px;border:1px solid var(--border)}
+.ss-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.ss-row:last-child{margin-bottom:0}
+.ss-label{font-size:12px;color:var(--text2)}
+.ss-val{font-family:var(--mono);font-size:13px;font-weight:500}
+.ss-val.ok{color:var(--accent)}.ss-val.low{color:var(--amber)}.ss-val.out{color:var(--red)}
+.main{flex:1;overflow-y:auto}
+.page{display:none;padding:32px 40px;max-width:1400px}
+.page.active{display:block}
+.page-header{margin-bottom:28px}
+.page-title{font-size:22px;font-weight:700;letter-spacing:-0.4px}
+.page-sub{font-size:13px;color:var(--text2);margin-top:3px}
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:28px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 18px}
+.sc-label{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--text3);font-family:var(--mono);margin-bottom:8px}
+.sc-val{font-size:28px;font-weight:700;font-family:var(--mono);letter-spacing:-1px}
+.sc-val.ok{color:var(--accent)}.sc-val.low{color:var(--amber)}.sc-val.out{color:var(--red)}
+.toolbar{display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+.search-wrap{position:relative;flex:1;min-width:180px}
+.search-wrap input{width:100%;padding:8px 12px 8px 36px;border:1px solid var(--border2);border-radius:8px;background:var(--surface);color:var(--text);font-family:var(--sans);font-size:13.5px;outline:none;transition:border-color .15s}
+.search-wrap input:focus{border-color:var(--accent)}
+.search-icon{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:15px}
+select,.btn{height:36px;border:1px solid var(--border2);border-radius:8px;font-family:var(--sans);font-size:13px;cursor:pointer;transition:all .15s}
+select{padding:0 30px 0 10px;background:var(--surface);color:var(--text);appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23a09990' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;outline:none}
+select:focus{border-color:var(--accent)}
+.btn{padding:0 16px;background:var(--surface);color:var(--text);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{background:var(--surface2)}
+.btn-accent{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-accent:hover{background:#245032}
+.btn-sm{height:30px;padding:0 12px;font-size:12px}
+.btn-ghost{border-color:transparent;color:var(--text2)}
+.btn-ghost:hover{background:var(--surface2);color:var(--text)}
+.table-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+table{width:100%;border-collapse:collapse}
+thead{background:var(--surface2)}
+th{padding:10px 14px;text-align:left;font-size:11px;font-family:var(--mono);letter-spacing:0.8px;text-transform:uppercase;color:var(--text2);font-weight:500;white-space:nowrap;border-bottom:1px solid var(--border)}
+td{padding:11px 14px;border-bottom:1px solid var(--border);font-size:13.5px;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#faf9f7}
+.td-code{font-family:var(--mono);font-size:11px;color:var(--text3);letter-spacing:0.5px}
+.td-name{font-weight:500}
+.qty-strong{font-family:var(--mono);font-weight:500}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:500;font-family:var(--mono)}
+.badge-ok{background:var(--accent-light);color:var(--accent)}
+.badge-low{background:var(--amber-light);color:var(--amber)}
+.badge-out{background:var(--red-light);color:var(--red)}
+.badge-in{background:var(--accent-light);color:var(--accent)}
+.badge-out2{background:var(--amber-light);color:var(--amber)}
+.form-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:24px 28px;margin-bottom:20px}
+.form-title{font-size:14px;font-weight:700;margin-bottom:18px}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:14px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:11px;font-family:var(--mono);letter-spacing:0.8px;text-transform:uppercase;color:var(--text2)}
+.field input,.field select{height:38px;padding:0 12px;border:1px solid var(--border2);border-radius:8px;font-family:var(--sans);font-size:13.5px;background:var(--surface);color:var(--text);outline:none;transition:border-color .15s}
+.field input:focus,.field select:focus{border-color:var(--accent)}
+.form-actions{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:6px}
+.msg{padding:10px 14px;border-radius:8px;font-size:13px;margin-top:14px;display:none}
+.msg.ok{background:var(--accent-light);color:var(--accent)}
+.msg.err{background:var(--red-light);color:var(--red)}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(20,18,14,.55);z-index:200;align-items:center;justify-content:center;backdrop-filter:blur(2px)}
+.modal-bg.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:28px;width:380px;max-width:92vw;box-shadow:0 20px 60px rgba(0,0,0,.15)}
+.modal-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px}
+.modal-name{font-size:16px;font-weight:700}
+.modal-cat{font-size:12px;color:var(--text2);margin-top:2px}
+.bc-wrap{background:#fff;border:1px solid var(--border);border-radius:10px;padding:18px;text-align:center;margin-bottom:16px}
+.bc-num{font-family:var(--mono);font-size:12px;letter-spacing:1.5px;color:var(--text2);margin-top:8px}
+.modal-footer{display:flex;gap:8px;justify-content:flex-end}
+.print-hint{font-size:11px;color:var(--text3);text-align:center;margin-bottom:14px}
+.log-meta{font-size:11px;font-family:var(--mono);color:var(--text3);white-space:nowrap}
+.empty-row td{text-align:center;padding:32px;color:var(--text3);font-size:13px}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Setup screen */
+.setup{max-width:480px;margin:60px auto;padding:0 20px}
+.setup-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:32px}
+.setup-title{font-size:20px;font-weight:700;margin-bottom:6px}
+.setup-sub{font-size:13px;color:var(--text2);margin-bottom:24px;line-height:1.7}
+.setup-steps{margin-bottom:24px}
+.step{display:flex;gap:12px;margin-bottom:14px;font-size:13px;line-height:1.6}
+.step-num{width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.step a{color:var(--accent);text-decoration:none}
+.step a:hover{text-decoration:underline}
+code{font-family:var(--mono);font-size:12px;background:var(--surface2);padding:1px 6px;border-radius:4px;border:1px solid var(--border)}
+
+/* 햄버거 버튼 (모바일) */
+.hamburger{display:none;position:fixed;top:14px;left:14px;z-index:300;width:38px;height:38px;border-radius:8px;background:var(--surface);border:1px solid var(--border);cursor:pointer;align-items:center;justify-content:center;font-size:18px}
+.sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:150}
+
+/* 태블릿 (900px 이하) */
+@media(max-width:900px){
+  .sidebar{width:200px;min-width:200px}
+  .page{padding:24px 24px}
+  .stat-grid{grid-template-columns:repeat(2,1fr)}
+}
+
+/* 모바일 (640px 이하) */
+@media(max-width:640px){
+  .hamburger{display:flex}
+  .sidebar{
+    position:fixed;left:-240px;top:0;z-index:200;
+    width:240px;min-width:240px;
+    transition:left .25s ease;
+    box-shadow:4px 0 20px rgba(0,0,0,.12);
+  }
+  .sidebar.open{left:0}
+  .sidebar-overlay.open{display:block}
+  .main{width:100%}
+  .page{padding:20px 16px;padding-top:60px}
+  .stat-grid{grid-template-columns:repeat(2,1fr);gap:8px}
+  .stat-card{padding:12px 14px}
+  .sc-val{font-size:22px}
+  .toolbar{flex-direction:column;align-items:stretch}
+  .search-wrap{min-width:unset}
+  .table-card{border-radius:8px}
+  th,td{padding:8px 10px;font-size:12px}
+  .form-card{padding:18px 16px}
+  .form-grid{grid-template-columns:1fr}
+  .modal{width:96vw;padding:20px}
+  .page-title{font-size:18px}
+}
+</style>
+</head>
+<body>
+<button class="hamburger" id="hamburger" onclick="toggleSidebar()">☰</button>
+<div class="sidebar-overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+<!-- Setup Screen -->
+<div id="setup-screen" style="display:none">
+  <div class="setup">
+    <div class="setup-card">
+      <div class="setup-title">🔑 Notion API 키 설정</div>
+      <div class="setup-sub">처음 한 번만 설정하면 돼요. 이 키는 내 브라우저에만 저장되고 외부로 전송되지 않아요.</div>
+      <div class="setup-steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div><a href="https://www.notion.so/my-integrations" target="_blank">notion.so/my-integrations</a> 접속 → <strong>새 API 통합 만들기</strong> 클릭</div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div>이름 입력 후 저장 → <strong>Internal Integration Token</strong> 복사 (<code>secret_...</code>로 시작)</div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div>Notion에서 <strong>재고 목록</strong>, <strong>입출고 이력</strong> DB 각각 열기 → 우측 상단 <strong>···</strong> → <strong>연결 추가</strong> → 방금 만든 통합 선택</div>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <div>아래에 토큰 붙여넣기</div>
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:14px">
+        <label>Notion API 토큰</label>
+        <input type="password" id="api-token-input" placeholder="secret_xxxxxxxxxxxx">
+      </div>
+      <button class="btn btn-accent" style="width:100%;justify-content:center" onclick="saveToken()">저장하고 시작하기</button>
+      <div class="msg err" id="setup-err"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Main App -->
+<div id="app" style="display:none">
+<div class="shell">
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-mark">INVENTORY</div>
+      <div class="logo-title">재고 관리</div>
+    </div>
+    <nav class="nav">
+      <div class="nav-item active" onclick="gotoPage('list')"><span class="nav-icon">📋</span> 재고 목록</div>
+      <div class="nav-item" onclick="gotoPage('add')"><span class="nav-icon">➕</span> 물품 등록</div>
+      <div class="nav-item" onclick="gotoPage('use')"><span class="nav-icon">↕</span> 입출고</div>
+      <div class="nav-item" onclick="gotoPage('scan')"><span class="nav-icon">📷</span> 바코드 스캔</div>
+      <div class="nav-divider"></div>
+      <div class="nav-item" onclick="gotoPage('barcodes')"><span class="nav-icon">▦</span> 바코드 출력</div>
+      <div class="nav-divider"></div>
+      <div class="nav-item" onclick="gotoPage('cats')"><span class="nav-icon">🏷</span> 분류 관리</div>
+      <div class="nav-item" onclick="resetToken()" style="margin-top:auto"><span class="nav-icon">⚙</span> API 설정</div>
+    </nav>
+    <div style="padding:0 10px 16px">
+      <div class="sidebar-stats" id="sidebar-stats">
+        <div class="ss-row"><span class="ss-label">불러오는 중…</span></div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <!-- 재고 목록 -->
+    <div class="page active" id="page-list">
+      <div class="page-header">
+        <div class="page-title">재고 목록</div>
+        <div class="page-sub">전체 사무용품 현황을 확인하세요</div>
+      </div>
+      <div class="stat-grid" id="stat-grid"></div>
+      <div class="toolbar">
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="search" placeholder="물품명 또는 바코드 검색…" oninput="renderList()">
+        </div>
+        <select onchange="setFilter(this.value)" id="cat-filter">
+          <option value="">전체 분류</option>
+        </select>
+        <select onchange="setStatusFilter(this.value)">
+          <option value="">전체 상태</option>
+          <option value="low">부족</option>
+          <option value="out">재고없음</option>
+        </select>
+        <button class="btn" onclick="loadAll()"><span id="refresh-icon">↻</span> 새로고침</button>
+      </div>
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr><th>바코드</th><th>물품명</th><th>분류</th><th>현재 수량</th><th>최소 수량</th><th>상태</th><th></th><th></th><th></th></tr>
+          </thead>
+          <tbody id="list-body"><tr class="empty-row"><td colspan="8"><span class="spin"></span> 불러오는 중…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 물품 등록 -->
+    <div class="page" id="page-add">
+      <div class="page-header">
+        <div class="page-title">물품 등록</div>
+        <div class="page-sub">신규 사무용품을 등록하고 바코드를 발급하세요</div>
+      </div>
+      <div class="form-card">
+        <div class="form-title">기본 정보</div>
+        <div class="form-grid">
+          <div class="field" style="grid-column:span 2">
+            <label>물품명</label>
+            <input type="text" id="a-name" placeholder="예: A4 복사지 500매">
+          </div>
+          <div class="field">
+            <label>분류</label>
+            <select id="a-cat"></select>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="field"><label>현재 수량</label><input type="number" id="a-qty" placeholder="0" min="0"></div>
+          <div class="field"><label>최소 수량</label><input type="number" id="a-min" placeholder="5" min="0"></div>
+          <div class="field"><label>단위</label><input type="text" id="a-unit" placeholder="개 / 묶음 / 박스"></div>
+          <div class="field"><label>바코드 (비우면 자동)</label><input type="text" id="a-bc" placeholder="자동 생성"></div>
+        </div>
+        <div class="form-actions">
+          <button class="btn" onclick="clearAddForm()">초기화</button>
+          <button class="btn btn-accent" onclick="addItem()">등록하기</button>
+        </div>
+        <div class="msg ok" id="add-msg"></div>
+        <div class="msg err" id="add-err"></div>
+      </div>
+      <div class="form-card" id="add-preview" style="display:none">
+        <div class="form-title">발급된 바코드</div>
+        <div class="bc-wrap" style="max-width:260px;margin:0 auto 12px">
+          <svg id="add-svg"></svg>
+          <div class="bc-num" id="add-bc-num"></div>
+        </div>
+        <p class="print-hint">인쇄해서 물품 또는 보관함에 부착하세요</p>
+        <div style="text-align:center"><button class="btn btn-sm" onclick="window.print()">🖨 인쇄</button></div>
+      </div>
+    </div>
+
+    <!-- 입출고 -->
+    <div class="page" id="page-use">
+      <div class="page-header">
+        <div class="page-title">입출고</div>
+        <div class="page-sub">물품 입고 및 출고를 기록하세요</div>
+      </div>
+      <div class="form-card">
+        <div class="form-title">입출고 기록</div>
+        <div class="form-grid">
+          <div class="field" style="grid-column:span 2"><label>물품 선택</label><select id="u-item"></select></div>
+          <div class="field"><label>유형</label><select id="u-type"><option value="out">출고 (사용)</option><option value="in">입고 (구매)</option></select></div>
+          <div class="field"><label>수량</label><input type="number" id="u-qty" value="1" min="1"></div>
+          <div class="field" style="grid-column:span 2"><label>메모 (선택)</label><input type="text" id="u-note" placeholder="부서명, 목적 등"></div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-accent" onclick="logUse()">기록하기</button>
+        </div>
+        <div class="msg ok" id="use-msg"></div>
+        <div class="msg err" id="use-err"></div>
+      </div>
+      <div class="page-header" style="margin-top:8px;margin-bottom:14px">
+        <div class="page-title" style="font-size:16px">최근 기록</div>
+      </div>
+      <div class="table-card">
+        <table>
+          <thead><tr><th>일시</th><th>물품명</th><th>유형</th><th>수량</th><th>잔여</th><th>메모</th></tr></thead>
+          <tbody id="log-body"><tr class="empty-row"><td colspan="6">기록이 없습니다</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 바코드 출력 -->
+    <div class="page" id="page-barcodes">
+      <div class="page-header">
+        <div class="page-title">바코드 출력</div>
+        <div class="page-sub">전체 물품 바코드를 한번에 인쇄하세요</div>
+      </div>
+      <div style="margin-bottom:16px">
+        <button class="btn btn-accent" onclick="window.print()">🖨 전체 인쇄</button>
+      </div>
+      <div id="bc-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px"></div>
+    </div>
+
+    <!-- 분류 관리 -->
+    <div class="page" id="page-cats">
+      <div class="page-header">
+        <div class="page-title">분류 관리</div>
+        <div class="page-sub">물품 분류를 추가하거나 삭제할 수 있어요</div>
+      </div>
+      <div class="form-card" style="max-width:480px">
+        <div class="form-title">새 분류 추가</div>
+        <div style="display:flex;gap:10px;align-items:flex-end">
+          <div class="field" style="flex:1">
+            <label>분류명</label>
+            <input type="text" id="new-cat" placeholder="예: 청소용품, 전자기기…" onkeydown="if(event.key==='Enter')addCat()">
+          </div>
+          <button class="btn btn-accent" onclick="addCat()">추가</button>
+        </div>
+        <div class="msg ok" id="cat-msg"></div>
+        <div class="msg err" id="cat-err"></div>
+      </div>
+      <div class="form-card" style="max-width:480px">
+        <div class="form-title">현재 분류 목록</div>
+        <div id="cat-list"><span class="spin"></span> 불러오는 중…</div>
+      </div>
+    </div>
+
+    <!-- 바코드 스캔 -->
+    <div class="page" id="page-scan">
+      <div class="page-header">
+        <div class="page-title">바코드 스캔</div>
+        <div class="page-sub">카메라로 바코드를 스캔해서 바로 출고 처리하세요</div>
+      </div>
+      <div class="form-card" style="max-width:520px">
+        <div id="scan-idle">
+          <div style="text-align:center;padding:20px 0">
+            <div style="font-size:48px;margin-bottom:12px">📷</div>
+            <p style="font-size:14px;color:var(--text2);margin-bottom:20px">카메라로 바코드를 인식하거나<br>바코드 번호를 직접 입력하세요</p>
+            <button class="btn btn-accent" onclick="startScan()" style="margin:0 auto">카메라 스캔 시작</button>
+          </div>
+          <div style="margin-top:20px;border-top:1px solid var(--border);padding-top:16px">
+            <div class="field">
+              <label>바코드 직접 입력</label>
+              <div style="display:flex;gap:8px">
+                <input type="text" id="scan-manual" placeholder="바코드 번호 입력 후 Enter" style="flex:1;height:38px;padding:0 12px;border:1px solid var(--border2);border-radius:8px;font-size:13.5px;outline:none" onkeydown="if(event.key==='Enter')manualScan()">
+                <button class="btn btn-accent" onclick="manualScan()">검색</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 카메라 뷰 -->
+        <div id="scan-camera" style="display:none">
+          <div style="position:relative;border-radius:10px;overflow:hidden;background:#000;margin-bottom:14px">
+            <video id="scan-video" style="width:100%;display:block;border-radius:10px" autoplay playsinline></video>
+            <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none">
+              <div style="width:60%;height:30%;border:2px solid rgba(255,255,255,.7);border-radius:8px;box-shadow:0 0 0 9999px rgba(0,0,0,.4)"></div>
+            </div>
+            <div style="position:absolute;bottom:12px;left:0;right:0;text-align:center">
+              <span style="background:rgba(0,0,0,.6);color:#fff;font-size:12px;padding:4px 12px;border-radius:999px">바코드를 네모 안에 맞춰주세요</span>
+            </div>
+          </div>
+          <canvas id="scan-canvas" style="display:none"></canvas>
+          <div style="text-align:center">
+            <button class="btn" onclick="stopScan()">✕ 스캔 중단</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 스캔 결과 -->
+      <div class="form-card" id="scan-result" style="display:none;max-width:520px">
+        <div class="form-title">스캔 결과</div>
+        <div id="scan-item-info" style="background:var(--surface2);border-radius:8px;padding:14px;margin-bottom:16px">
+          <div style="font-weight:600;font-size:15px;margin-bottom:6px" id="scan-item-name"></div>
+          <div style="display:flex;gap:16px;font-size:13px;color:var(--text2)">
+            <span>분류: <strong id="scan-item-cat"></strong></span>
+            <span>현재 재고: <strong id="scan-item-qty"></strong></span>
+          </div>
+        </div>
+        <div class="form-grid" style="margin-bottom:14px">
+          <div class="field">
+            <label>유형</label>
+            <select id="scan-type">
+              <option value="out">출고 (사용)</option>
+              <option value="in">입고 (구매)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>수량</label>
+            <input type="number" id="scan-qty" value="1" min="1" style="height:38px;padding:0 12px;border:1px solid var(--border2);border-radius:8px;font-size:13.5px;outline:none">
+          </div>
+          <div class="field" style="grid-column:span 2">
+            <label>메모 (선택)</label>
+            <input type="text" id="scan-note" placeholder="부서명, 목적 등" style="height:38px;padding:0 12px;border:1px solid var(--border2);border-radius:8px;font-size:13.5px;outline:none">
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end">
+          <button class="btn" onclick="resetScan()">다시 스캔</button>
+          <button class="btn btn-accent" onclick="confirmScan()">처리하기</button>
+        </div>
+        <div class="msg ok" id="scan-msg"></div>
+        <div class="msg err" id="scan-err"></div>
+      </div>
+
+      <div class="form-card" id="scan-notfound" style="display:none;max-width:520px;text-align:center">
+        <div style="font-size:32px;margin-bottom:10px">🔍</div>
+        <p style="font-weight:600;margin-bottom:6px">물품을 찾을 수 없어요</p>
+        <p style="font-size:13px;color:var(--text2);margin-bottom:16px">바코드: <code id="scan-notfound-code"></code></p>
+        <button class="btn" onclick="resetScan()">다시 스캔</button>
+      </div>
+    </div>
+
+  </main>
+</div>
+</div>
+
+<!-- Barcode Modal -->
+<div class="modal-bg" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-name" id="modal-name"></div>
+        <div class="modal-cat" id="modal-cat"></div>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="closeModal()">✕</button>
+    </div>
+    <div class="bc-wrap">
+      <svg id="modal-svg"></svg>
+      <div class="bc-num" id="modal-bc-num"></div>
+    </div>
+    <p class="print-hint">인쇄 후 물품 또는 선반에 부착하세요</p>
+    <div class="modal-footer">
+      <button class="btn btn-sm" style="color:var(--red);border-color:var(--red)" onclick="deleteItem()">삭제</button>
+      <button class="btn btn-sm" onclick="window.print()">🖨 인쇄</button>
+      <button class="btn btn-sm btn-accent" onclick="closeModal()">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal-bg" id="edit-modal" onclick="if(event.target===this)closeEditModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <div><div class="modal-name">물품 정보 수정</div></div>
+      <button class="btn btn-ghost btn-sm" onclick="closeEditModal()">✕</button>
+    </div>
+    <div class="form-grid" style="margin-bottom:14px">
+      <div class="field" style="grid-column:span 2">
+        <label>물품명</label>
+        <input type="text" id="edit-name">
+      </div>
+      <div class="field">
+        <label>분류</label>
+        <select id="edit-cat"></select>
+      </div>
+      <div class="field">
+        <label>현재 수량</label>
+        <input type="number" id="edit-qty" min="0">
+      </div>
+      <div class="field">
+        <label>최소 수량</label>
+        <input type="number" id="edit-min" min="0">
+      </div>
+      <div class="field">
+        <label>단위</label>
+        <input type="text" id="edit-unit">
+      </div>
+    </div>
+    <div class="msg err" id="edit-err"></div>
+    <div class="modal-footer">
+      <button class="btn btn-sm" onclick="closeEditModal()">취소</button>
+      <button class="btn btn-sm btn-accent" onclick="saveEdit()">저장</button>
+    </div>
+  </div>
+</div>
+
+
+<script>
+// ── CONFIG ──────────────────────────────────────────────────────────────────
+const INV_DB  = '7919f249-7234-4597-adb7-23a445bfdd5e'; // 재고 목록 DB
+const LOG_DB  = 'cc9b1e1c-494e-40c4-91c2-b2c880701b29'; // 입출고 이력 DB
+const PROXY   = 'https://notion-proxy.dawoon.workers.dev'; // Cloudflare Worker
+
+let TOKEN = localStorage.getItem('notion_token') || '';
+let inv = [];
+let cats = [];
+let logs = [];
+let catFilter = '', statusFilter = '';
+let modalId = null;
+
+// ── TOKEN ────────────────────────────────────────────────────────────────────
+function saveToken() {
+  const t = document.getElementById('api-token-input').value.trim();
+  if (!t.startsWith('secret_') && !t.startsWith('ntn_')) {
+    showMsg('setup-err', '토큰은 secret_ 또는 ntn_ 으로 시작해야 해요', true); return;
+  }
+  TOKEN = t;
+  localStorage.setItem('notion_token', t);
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  loadAll();
+}
+
+function resetToken() {
+  localStorage.removeItem('notion_token');
+  location.reload();
+}
+
+// ── NOTION API ────────────────────────────────────────────────────────────────
+async function notionReq(path, method, body) {
+  const proxyUrl = PROXY + path;
+  const res = await fetch(proxyUrl, {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${TOKEN}`,
+      'Notion-Version': '2022-06-28'
+    },
+    ...(body ? { body: JSON.stringify(body) } : {})
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || `HTTP ${res.status}`);
+  }
+  return res.json();
+}
+
+async function queryDB(dbId, filter, sorts) {
+  let results = [];
+  let cursor = undefined;
+  while(true) {
+    const body = {page_size: 100};
+    if(filter) body.filter = filter;
+    if(sorts)  body.sorts  = sorts;
+    if(cursor) body.start_cursor = cursor;
+    const data = await notionReq(`/databases/${dbId}/query`, 'POST', body);
+    results = results.concat(data.results || []);
+    if(!data.has_more) break;
+    cursor = data.next_cursor;
+  }
+  return results;
+}
+
+function prop(page, name) {
+  const p = page.properties?.[name];
+  if (!p) return '';
+  if (p.type === 'title')   return p.title?.map(t => t.plain_text).join('') || '';
+  if (p.type === 'rich_text') return p.rich_text?.map(t => t.plain_text).join('') || '';
+  if (p.type === 'number')  return p.number ?? 0;
+  if (p.type === 'select')  return p.select?.name || '';
+  return '';
+}
+
+// ── LOAD ──────────────────────────────────────────────────────────────────────
+async function loadAll() {
+  document.getElementById('refresh-icon').innerHTML = '<span class="spin" style="margin:0"></span>';
+  try {
+    const pages = await queryDB(INV_DB, null, [{property:'물품명',direction:'ascending'}]);
+    inv = pages.map(p => ({
+      pageId: p.id,
+      id:     prop(p, '바코드') || genId(),
+      name:   prop(p, '물품명'),
+      cat:    prop(p, '분류'),
+      qty:    Number(prop(p, '현재수량')),
+      min:    Number(prop(p, '최소수량')),
+      unit:   prop(p, '단위') || '개',
+    }));
+    cats = [...new Set(inv.map(i => i.cat).filter(Boolean))];
+    if (!cats.length) cats = ['필기류','용지류','파일/바인더','기타'];
+    renderStats();
+    renderList();
+    renderCatSelects();
+    renderUseSelect();
+  } catch(e) {
+    alert('데이터를 불러오지 못했어요: ' + e.message);
+  }
+  document.getElementById('refresh-icon').textContent = '↻';
+}
+
+async function loadLogs() {
+  try {
+    const pages = await queryDB(LOG_DB, null, [{timestamp:'created_time',direction:'descending'}]);
+    logs = pages.slice(0, 50).map(p => ({
+      ts:   prop(p, '일시'),
+      name: prop(p, '물품명'),
+      type: prop(p, '유형'),
+      qty:  Number(prop(p, '수량')),
+      after:Number(prop(p, '잔여수량')),
+      note: prop(p, '메모'),
+    }));
+    renderLogs();
+  } catch(e) {
+    console.error(e);
+  }
+}
+
+// ── BARCODE ───────────────────────────────────────────────────────────────────
+function drawBarcode(code, svgEl, W, H) {
+  const n = String(code).replace(/\D/g,'').slice(0,13).padStart(13,'0');
+  svgEl.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svgEl.setAttribute('width', W); svgEl.setAttribute('height', H);
+  svgEl.innerHTML = '';
+  const L = [[3,2,1,1],[2,2,2,1],[2,1,2,2],[1,4,1,1],[1,1,3,2],[1,2,3,1],[1,1,1,4],[1,3,1,2],[1,2,1,3],[3,1,1,2]];
+  const BH = H-14, bw = 1.5;
+  let x = 8;
+  const d = n.split('').map(Number);
+  function bar(xx,w,dk){ if(!dk)return; const r=document.createElementNS('http://www.w3.org/2000/svg','rect'); r.setAttribute('x',xx);r.setAttribute('y',4);r.setAttribute('width',w);r.setAttribute('height',BH);r.setAttribute('fill','#1a1814');svgEl.appendChild(r); }
+  bar(x,bw,1);x+=bw;bar(x,bw,0);x+=bw;bar(x,bw,1);x+=bw;
+  for(let i=1;i<=6;i++){let dk=false;for(let j=0;j<4;j++){bar(x,L[d[i]][j]*bw,dk);x+=L[d[i]][j]*bw;dk=!dk;}}
+  bar(x,bw,0);x+=bw;bar(x,bw,1);x+=bw;bar(x,bw,0);x+=bw;bar(x,bw,1);x+=bw;bar(x,bw,0);x+=bw;
+  for(let i=7;i<=12;i++){let dk=true;for(let j=0;j<4;j++){bar(x,L[d[i]][j]*bw,dk);x+=L[d[i]][j]*bw;dk=!dk;}}
+  bar(x,bw,1);x+=bw;bar(x,bw,0);x+=bw;bar(x,bw,1);
+  const t=document.createElementNS('http://www.w3.org/2000/svg','text');
+  t.setAttribute('x',W/2);t.setAttribute('y',H-2);t.setAttribute('text-anchor','middle');
+  t.setAttribute('font-size','9');t.setAttribute('font-family','monospace');t.setAttribute('fill','#6b6560');
+  t.textContent=n; svgEl.appendChild(t);
+}
+
+// ── STATS ─────────────────────────────────────────────────────────────────────
+function getStatus(item) {
+  if (item.qty <= 0) return 'out';
+  if (item.qty < item.min) return 'low';
+  return 'ok';
+}
+function renderStats() {
+  const total=inv.length, ok=inv.filter(i=>getStatus(i)==='ok').length,
+        low=inv.filter(i=>getStatus(i)==='low').length, out=inv.filter(i=>getStatus(i)==='out').length;
+  document.getElementById('stat-grid').innerHTML = `
+    <div class="stat-card"><div class="sc-label">전체</div><div class="sc-val">${total}</div></div>
+    <div class="stat-card"><div class="sc-label">정상</div><div class="sc-val ok">${ok}</div></div>
+    <div class="stat-card"><div class="sc-label">부족</div><div class="sc-val low">${low}</div></div>
+    <div class="stat-card"><div class="sc-label">재고없음</div><div class="sc-val out">${out}</div></div>`;
+  document.getElementById('sidebar-stats').innerHTML = `
+    <div class="ss-row"><span class="ss-label">전체 품목</span><span class="ss-val">${total}</span></div>
+    <div class="ss-row"><span class="ss-label">정상</span><span class="ss-val ok">${ok}</span></div>
+    <div class="ss-row"><span class="ss-label">수량 부족</span><span class="ss-val low">${low}</span></div>
+    <div class="ss-row"><span class="ss-label">재고없음</span><span class="ss-val out">${out}</span></div>`;
+}
+
+// ── LIST ───────────────────────────────────────────────────────────────────────
+function setFilter(v){catFilter=v;renderList();}
+function setStatusFilter(v){statusFilter=v;renderList();}
+function renderList() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const rows = inv.filter(i => {
+    if(q && !i.name.toLowerCase().includes(q) && !i.id.includes(q)) return false;
+    if(catFilter && i.cat!==catFilter) return false;
+    if(statusFilter && getStatus(i)!==statusFilter) return false;
+    return true;
+  });
+  const tb = document.getElementById('list-body');
+  const sl = {ok:'<span class="badge badge-ok">● 정상</span>',low:'<span class="badge badge-low">▲ 부족</span>',out:'<span class="badge badge-out">✕ 재고없음</span>'};
+  if(!rows.length){tb.innerHTML='<tr class="empty-row"><td colspan="9">검색 결과가 없습니다</td></tr>';return;}
+  tb.innerHTML = rows.map(i=>`
+    <tr>
+      <td class="td-code">${i.id}</td>
+      <td class="td-name">${i.name}</td>
+      <td style="color:var(--text2)">${i.cat}</td>
+      <td><span class="qty-strong">${i.qty}</span> <span style="color:var(--text3);font-size:12px">${i.unit}</span></td>
+      <td style="color:var(--text3)">${i.min} ${i.unit}</td>
+      <td>${sl[getStatus(i)]}</td>
+      <td><button class="btn btn-sm btn-ghost" onclick="openModal('${i.pageId}')">▦ 바코드</button></td>
+      <td><button class="btn btn-sm btn-ghost" onclick="openEditModal('${i.pageId}')">✎ 수정</button></td>
+      <td><button class="btn btn-sm btn-ghost" style="color:var(--red)" onclick="deleteFromList('${i.pageId}')">✕ 삭제</button></td>
+    </tr>`).join('');
+}
+
+// ── ADD ────────────────────────────────────────────────────────────────────────
+function genId(){ return '880123'+String(Date.now()).slice(-7); }
+function clearAddForm(){
+  ['a-name','a-qty','a-bc','a-unit'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('a-min').value='';
+  document.getElementById('add-preview').style.display='none';
+  document.getElementById('add-msg').style.display='none';
+  document.getElementById('add-err').style.display='none';
+}
+
+async function addItem() {
+  const name = document.getElementById('a-name').value.trim();
+  const cat  = document.getElementById('a-cat').value;
+  const qty  = parseInt(document.getElementById('a-qty').value)||0;
+  const min  = parseInt(document.getElementById('a-min').value)||5;
+  const unit = document.getElementById('a-unit').value.trim()||'개';
+  let   bc   = document.getElementById('a-bc').value.trim();
+  if(!name){alert('물품명을 입력해주세요');return;}
+  if(!bc) bc = genId();
+
+  const btn = event.target;
+  btn.disabled = true; btn.textContent = '저장 중…';
+
+  try {
+    await notionReq('/pages', 'POST', {
+      parent: {database_id: INV_DB},
+      properties: {
+        '물품명': {title:[{text:{content:name}}]},
+        '바코드': {rich_text:[{text:{content:bc}}]},
+        '분류':   {select:{name:cat}},
+        '현재수량':{number:qty},
+        '최소수량':{number:min},
+        '단위':   {rich_text:[{text:{content:unit}}]},
+      }
+    });
+    await loadAll();
+    const prev = document.getElementById('add-preview');
+    prev.style.display='block';
+    document.getElementById('add-bc-num').textContent=bc;
+    drawBarcode(bc, document.getElementById('add-svg'), 220, 72);
+    showMsg('add-msg', `✓ "${name}" 등록 완료!`);
+    document.getElementById('a-name').value='';
+    document.getElementById('a-qty').value='';
+    document.getElementById('a-bc').value='';
+  } catch(e) {
+    showMsg('add-err', '저장 실패: '+e.message, true);
+  }
+  btn.disabled=false; btn.textContent='등록하기';
+}
+
+// ── USE ────────────────────────────────────────────────────────────────────────
+function renderUseSelect(){
+  document.getElementById('u-item').innerHTML=inv.map(i=>`<option value="${i.pageId}">${i.name} (${i.qty}${i.unit})</option>`).join('');
+}
+
+async function logUse() {
+  const pageId= document.getElementById('u-item').value;
+  const type  = document.getElementById('u-type').value;
+  const qty   = parseInt(document.getElementById('u-qty').value)||1;
+  const note  = document.getElementById('u-note').value.trim();
+  const item  = inv.find(i=>i.pageId===pageId);
+  if(!item) return;
+
+  document.getElementById('use-msg').style.display='none';
+  document.getElementById('use-err').style.display='none';
+
+  if(type==='out' && item.qty < qty){
+    showMsg('use-err', `⚠ 재고 부족 — 현재 ${item.qty}${item.unit} 남아 있습니다`, true); return;
+  }
+
+  const newQty = item.qty + (type==='in'?qty:-qty);
+  const now = new Date();
+  const ts = `${now.getFullYear()}.${String(now.getMonth()+1).padStart(2,'0')}.${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+
+  const btn = event.target;
+  btn.disabled=true; btn.textContent='저장 중…';
+
+  try {
+    // 1. 재고 수량 업데이트
+    await notionReq(`/pages/${pageId}`, 'PATCH', {
+      properties: { '현재수량': {number: newQty} }
+    });
+    // 2. 이력 기록
+    await notionReq('/pages', 'POST', {
+      parent: {database_id: LOG_DB},
+      properties: {
+        '메모':    {title:[{text:{content:note||'-'}}]},
+        '물품명':  {rich_text:[{text:{content:item.name}}]},
+        '유형':    {select:{name:type==='in'?'입고':'출고'}},
+        '수량':    {number:qty},
+        '잔여수량':{number:newQty},
+        '일시':    {rich_text:[{text:{content:ts}}]},
+      }
+    });
+    await loadAll();
+    renderUseSelect();
+    await loadLogs();
+    showMsg('use-msg', `✓ ${type==='in'?'입고':'출고'} 완료 — "${item.name}" ${qty}${item.unit} / 잔여: ${newQty}${item.unit}`);
+    document.getElementById('u-qty').value='1';
+    document.getElementById('u-note').value='';
+  } catch(e) {
+    showMsg('use-err','저장 실패: '+e.message, true);
+  }
+  btn.disabled=false; btn.textContent='기록하기';
+}
+
+function renderLogs(){
+  const tb=document.getElementById('log-body');
+  if(!logs.length){tb.innerHTML='<tr class="empty-row"><td colspan="6">기록이 없습니다</td></tr>';return;}
+  tb.innerHTML=logs.map(l=>`
+    <tr>
+      <td class="log-meta">${l.ts}</td>
+      <td style="font-weight:500">${l.name}</td>
+      <td><span class="badge ${l.type==='입고'?'badge-in':'badge-out2'}">${l.type==='입고'?'↑ 입고':'↓ 출고'}</span></td>
+      <td class="qty-strong">${l.qty}</td>
+      <td style="color:var(--text2)">${l.after}</td>
+      <td style="color:var(--text3)">${l.note||'—'}</td>
+    </tr>`).join('');
+}
+
+// ── BARCODES ──────────────────────────────────────────────────────────────────
+function renderBcGrid(){
+  const grid=document.getElementById('bc-grid');
+  grid.innerHTML='';
+  inv.forEach(item=>{
+    const card=document.createElement('div');
+    card.style.cssText='background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;text-align:center';
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    card.innerHTML=`<div style="font-size:13px;font-weight:500;margin-bottom:10px">${item.name}</div>`;
+    card.appendChild(svg);
+    const num=document.createElement('div');
+    num.className='bc-num'; num.style.marginTop='6px'; num.textContent=item.id;
+    card.appendChild(num);
+    grid.appendChild(card);
+    drawBarcode(item.id, svg, 170, 60);
+  });
+}
+
+// ── CATS ──────────────────────────────────────────────────────────────────────
+function renderCatSelects(){
+  const opts=cats.map(c=>`<option>${c}</option>`).join('');
+  const cf=document.getElementById('cat-filter');
+  const ac=document.getElementById('a-cat');
+  if(cf) cf.innerHTML=`<option value="">전체 분류</option>`+opts;
+  if(ac) ac.innerHTML=opts;
+}
+
+function renderCatList(){
+  const el=document.getElementById('cat-list');
+  if(!cats.length){el.innerHTML='<p style="color:var(--text3);font-size:13px">분류가 없습니다</p>';return;}
+  el.innerHTML=cats.map((c,i)=>{
+    const used=inv.filter(item=>item.cat===c).length;
+    return `<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)">
+      <div><span style="font-weight:500;font-size:14px">${c}</span><span style="font-size:12px;color:var(--text3);margin-left:10px">${used}개 물품</span></div>
+      ${used===0?`<button class="btn btn-sm btn-ghost" style="color:var(--red)" onclick="deleteCat('${c}')">✕ 삭제</button>`:`<span style="font-size:12px;color:var(--text3)">사용 중</span>`}
+    </div>`;
+  }).join('');
+}
+
+function addCat(){
+  const input=document.getElementById('new-cat');
+  const name=input.value.trim();
+  if(!name){alert('분류명을 입력해주세요');return;}
+  if(cats.includes(name)){alert('이미 존재하는 분류예요');return;}
+  cats.push(name);
+  renderCatSelects();
+  renderCatList();
+  input.value='';
+  showMsg('cat-msg',`✓ "${name}" 분류가 추가됐어요`);
+}
+
+function deleteCat(name){
+  if(!confirm(`"${name}" 분류를 삭제할까요?`)) return;
+  cats=cats.filter(c=>c!==name);
+  renderCatSelects();
+  renderCatList();
+}
+
+// ── MODAL ─────────────────────────────────────────────────────────────────────
+function openModal(pageId){
+  const item=inv.find(i=>i.pageId===pageId);
+  if(!item) return;
+  modalId=pageId;
+  document.getElementById('modal-name').textContent=item.name;
+  document.getElementById('modal-cat').textContent=item.cat+' · '+item.qty+item.unit+' 재고';
+  document.getElementById('modal-bc-num').textContent=item.id;
+  drawBarcode(item.id, document.getElementById('modal-svg'), 230, 78);
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal(){document.getElementById('modal').classList.remove('open');modalId=null;}
+
+// ── EDIT MODAL ────────────────────────────────────────────────────────────────
+let editId = null;
+function openEditModal(pageId){
+  const item=inv.find(i=>i.pageId===pageId);
+  if(!item) return;
+  editId=pageId;
+  document.getElementById('edit-name').value=item.name;
+  document.getElementById('edit-qty').value=item.qty;
+  document.getElementById('edit-min').value=item.min;
+  document.getElementById('edit-unit').value=item.unit;
+  const ec=document.getElementById('edit-cat');
+  ec.innerHTML=cats.map(c=>`<option${c===item.cat?' selected':''}>${c}</option>`).join('');
+  document.getElementById('edit-err').style.display='none';
+  document.getElementById('edit-modal').classList.add('open');
+}
+function closeEditModal(){document.getElementById('edit-modal').classList.remove('open');editId=null;}
+
+async function saveEdit(){
+  if(!editId) return;
+  const name=document.getElementById('edit-name').value.trim();
+  const cat =document.getElementById('edit-cat').value;
+  const qty =parseInt(document.getElementById('edit-qty').value)||0;
+  const min =parseInt(document.getElementById('edit-min').value)||0;
+  const unit=document.getElementById('edit-unit').value.trim()||'개';
+  if(!name){showMsg('edit-err','물품명을 입력해주세요',true);return;}
+  const btn=document.querySelector('#edit-modal .btn-accent');
+  btn.disabled=true;btn.textContent='저장 중…';
+  try{
+    await notionReq(`/pages/${editId}`,'PATCH',{
+      properties:{
+        '물품명':{title:[{text:{content:name}}]},
+        '분류':  {select:{name:cat}},
+        '현재수량':{number:qty},
+        '최소수량':{number:min},
+        '단위':  {rich_text:[{text:{content:unit}}]},
+      }
+    });
+    await loadAll();
+    closeEditModal();
+  }catch(e){showMsg('edit-err','저장 실패: '+e.message,true);}
+  btn.disabled=false;btn.textContent='저장';
+}
+
+
+async function deleteItem(){
+  if(!modalId) return;
+  const item=inv.find(i=>i.pageId===modalId);
+  if(!confirm(`"${item.name}"을 삭제할까요?`)) return;
+  try{
+    await notionReq(`/pages/${modalId}`,'PATCH',{archived:true});
+    await loadAll();
+    closeModal();
+  }catch(e){alert('삭제 실패: '+e.message);}
+}
+
+async function deleteFromList(pageId){
+  const item=inv.find(i=>i.pageId===pageId);
+  if(!confirm(`"${item.name}"을 삭제할까요?`)) return;
+  try{
+    await notionReq(`/pages/${pageId}`,'PATCH',{archived:true});
+    await loadAll();
+  }catch(e){alert('삭제 실패: '+e.message);}
+}
+
+// ── NAV ───────────────────────────────────────────────────────────────────────
+function gotoPage(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach((el,i)=>{
+    el.classList.toggle('active',['list','add','use','scan','barcodes','','cats'][i]===name);
+  });
+  if(name==='use'){renderUseSelect();loadLogs();}
+  if(name==='list') renderList();
+  if(name==='barcodes') renderBcGrid();
+  if(name==='cats') renderCatList();
+  if(name!=='scan') stopScan();
+  closeSidebar();
+}
+
+// ── UTILS ─────────────────────────────────────────────────────────────────────
+function showMsg(id, text, isErr=false){
+  const el=document.getElementById(id);
+  el.className='msg '+(isErr?'err':'ok');
+  el.textContent=text;
+  el.style.display='block';
+  if(!isErr) setTimeout(()=>el.style.display='none', 3000);
+}
+
+// ── SCAN ──────────────────────────────────────────────────────────────────────
+let scanStream = null;
+let scanInterval = null;
+let scannedPageId = null;
+
+async function startScan() {
+  try {
+    scanStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+    const video = document.getElementById('scan-video');
+    video.srcObject = scanStream;
+    document.getElementById('scan-idle').style.display = 'none';
+    document.getElementById('scan-camera').style.display = 'block';
+
+    // 동적으로 jsQR 라이브러리 로드
+    if(!window.jsQR) {
+      await new Promise((res,rej)=>{
+        const s=document.createElement('script');
+        s.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+        s.onload=res; s.onerror=rej;
+        document.head.appendChild(s);
+      });
+    }
+    scanInterval = setInterval(()=>captureFrame(), 300);
+  } catch(e) {
+    alert('카메라 접근이 거부됐어요. 브라우저 설정에서 카메라 권한을 허용해주세요.');
+  }
+}
+
+function captureFrame() {
+  const video = document.getElementById('scan-video');
+  const canvas = document.getElementById('scan-canvas');
+  if(video.readyState !== video.HAVE_ENOUGH_DATA) return;
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const code = jsQR(imageData.data, imageData.width, imageData.height);
+  if(code) {
+    stopScan();
+    processBarcode(code.data);
+  }
+}
+
+function stopScan() {
+  clearInterval(scanInterval);
+  if(scanStream) { scanStream.getTracks().forEach(t=>t.stop()); scanStream=null; }
+  document.getElementById('scan-idle').style.display = 'block';
+  document.getElementById('scan-camera').style.display = 'none';
+}
+
+function manualScan() {
+  const code = document.getElementById('scan-manual').value.trim();
+  if(!code) return;
+  processBarcode(code);
+  document.getElementById('scan-manual').value = '';
+}
+
+function processBarcode(code) {
+  const item = inv.find(i => i.id === code || i.id.replace(/-/g,'') === code.replace(/-/g,''));
+  document.getElementById('scan-result').style.display = 'none';
+  document.getElementById('scan-notfound').style.display = 'none';
+
+  if(!item) {
+    document.getElementById('scan-notfound-code').textContent = code;
+    document.getElementById('scan-notfound').style.display = 'block';
+    return;
+  }
+  scannedPageId = item.pageId;
+  document.getElementById('scan-item-name').textContent = item.name;
+  document.getElementById('scan-item-cat').textContent = item.cat;
+  document.getElementById('scan-item-qty').textContent = item.qty + item.unit;
+  document.getElementById('scan-qty').value = '1';
+  document.getElementById('scan-note').value = '';
+  document.getElementById('scan-msg').style.display = 'none';
+  document.getElementById('scan-err').style.display = 'none';
+  document.getElementById('scan-result').style.display = 'block';
+}
+
+function resetScan() {
+  scannedPageId = null;
+  document.getElementById('scan-result').style.display = 'none';
+  document.getElementById('scan-notfound').style.display = 'none';
+}
+
+async function confirmScan() {
+  if(!scannedPageId) return;
+  const type = document.getElementById('scan-type').value;
+  const qty  = parseInt(document.getElementById('scan-qty').value) || 1;
+  const note = document.getElementById('scan-note').value.trim();
+  const item = inv.find(i=>i.pageId===scannedPageId);
+  if(!item) return;
+
+  if(type==='out' && item.qty < qty) {
+    showMsg('scan-err', `⚠ 재고 부족 — 현재 ${item.qty}${item.unit} 남아 있습니다`, true); return;
+  }
+  const newQty = item.qty + (type==='in' ? qty : -qty);
+  const now = new Date();
+  const ts = `${now.getFullYear()}.${String(now.getMonth()+1).padStart(2,'0')}.${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+
+  const btn = document.querySelector('#page-scan .btn-accent:last-of-type');
+  if(btn){btn.disabled=true;btn.textContent='처리 중…';}
+  try {
+    await notionReq(`/pages/${scannedPageId}`, 'PATCH', {properties:{'현재수량':{number:newQty}}});
+    await notionReq('/pages', 'POST', {
+      parent:{database_id:LOG_DB},
+      properties:{
+        '메모':    {title:[{text:{content:note||'-'}}]},
+        '물품명':  {rich_text:[{text:{content:item.name}}]},
+        '유형':    {select:{name:type==='in'?'입고':'출고'}},
+        '수량':    {number:qty},
+        '잔여수량':{number:newQty},
+        '일시':    {rich_text:[{text:{content:ts}}]},
+      }
+    });
+    await loadAll();
+    // 결과 화면 업데이트
+    document.getElementById('scan-item-qty').textContent = newQty + item.unit;
+    showMsg('scan-msg', `✓ ${type==='in'?'입고':'출고'} 완료! 잔여: ${newQty}${item.unit}`);
+    scannedPageId = null;
+  } catch(e) {
+    showMsg('scan-err', '처리 실패: '+e.message, true);
+  }
+  if(btn){btn.disabled=false;btn.textContent='처리하기';}
+}
+
+// ── SIDEBAR TOGGLE ────────────────────────────────────────────────────────────
+function toggleSidebar(){
+  document.querySelector('.sidebar').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('open');
+}
+function closeSidebar(){
+  document.querySelector('.sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('open');
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+if(TOKEN){
+  document.getElementById('app').style.display='block';
+  loadAll();
+} else {
+  document.getElementById('setup-screen').style.display='block';
+}
+</script>
+</body>
+</html>
